@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Balap Mobil: Edisi Spesial</title>
+    <style>
+        /* --- CSS untuk Styling dan Animasi --- */
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #34495e; /* Warna latar belakang gelap */
+            font-family: 'Montserrat', sans-serif;
+            overflow: hidden;
+        }
+
+        /* Font dari Google Fonts untuk tampilan yang lebih baik */
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700&display=swap');
+
+        #gameArea {
+            width: 400px; /* Lebar lintasan balap */
+            height: 600px; /* Tinggi lintasan balap */
+            background-color: #7f8c8d; /* Warna lintasan abu-abu */
+            border: 15px solid #2c3e50; /* Garis tepi luar yang lebih tebal */
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.7);
+        }
+
+        /* Garis Tengah Jalan (Animasi) */
+        .road-line {
+            position: absolute;
+            width: 10px;
+            height: 60px;
+            background-color: white;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1;
+        }
+        .road-line.yellow {
+            background-color: #f1c40f; 
+        }
+
+        /* Mobil Pemain (Desain Lebih Rinci) */
+        #playerCar {
+            position: absolute;
+            width: 60px; /* Diperbesar sedikit */
+            height: 90px;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            transition: left 0.1s linear; 
+            /* Desain Mobil Merah Sporty */
+            background-color: #e74c3c;
+            border-radius: 10px / 20px;
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.6);
+        }
+        /* Detail Jendela Mobil */
+        #playerCar::before {
+            content: "";
+            position: absolute;
+            width: 80%;
+            height: 30%;
+            background-color: #34495e; /* Kaca gelap */
+            top: 15%;
+            left: 10%;
+            border-radius: 5px;
+        }
+        /* Detail Lampu Depan */
+        #playerCar::after {
+            content: "";
+            position: absolute;
+            width: 100%;
+            height: 10px;
+            background: linear-gradient(to right, #f39c12 10%, transparent 40%, transparent 60%, #f39c12 90%); /* Lampu kuning */
+            bottom: 0;
+            left: 0;
+        }
+        
+        /* Mobil Lawan (Desain Lebih Rinci) */
+        .opponentCar {
+            position: absolute;
+            width: 60px;
+            height: 90px;
+            background-color: #3498db; /* Warna mobil lawan (biru) */
+            border-radius: 10px / 20px;
+            z-index: 5;
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.6);
+        }
+        .opponentCar::before {
+            content: "";
+            position: absolute;
+            width: 80%;
+            height: 30%;
+            background-color: #34495e; 
+            top: 15%;
+            left: 10%;
+            border-radius: 5px;
+        }
+
+        /* Layar Awal/Game Over */
+        .overlay {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 1.2em;
+            z-index: 30;
+            text-align: center;
+            transition: opacity 0.5s;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .overlay h1 {
+            font-size: 3em;
+            color: #ecf0f1;
+            margin-bottom: 5px;
+            animation: pulse 1s infinite alternate; /* Animasi berkedip */
+        }
+        
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.05); }
+        }
+
+        .overlay button {
+            padding: 12px 25px;
+            font-size: 1.3em;
+            margin-top: 25px;
+            cursor: pointer;
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+
+        .overlay button:hover {
+            background-color: #27ae60;
+            transform: scale(1.05);
+        }
+
+        #scoreBoard {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 1.5em;
+            font-weight: bold;
+            z-index: 20;
+            background-color: rgba(0, 0, 0, 0.6);
+            padding: 5px 15px;
+            border-radius: 5px;
+            letter-spacing: 1px;
+        }
+
+        /* Efek Ledakan Visual */
+        .crash-effect {
+            position: absolute;
+            width: 150px;
+            height: 150px;
+            background: radial-gradient(circle, rgba(231, 76, 60, 0.8) 0%, rgba(231, 76, 60, 0) 70%); /* Lingkaran merah oranye */
+            border-radius: 50%;
+            opacity: 1;
+            transform: scale(0);
+            z-index: 50;
+            animation: explosion 0.5s ease-out forwards;
+        }
+        
+        @keyframes explosion {
+            0% { transform: scale(0.1); opacity: 1; }
+            100% { transform: scale(3); opacity: 0; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="gameContainer">
+        <div id="gameArea">
+            <div id="playerCar"></div>
+            <div id="scoreBoard">Skor: 0</div>
+            
+            <div id="startScreen" class="overlay">
+                <h1>JS Racer</h1>
+                <p>Gunakan tombol **Kiri (A)** dan **Kanan (D)** untuk bergerak.</p>
+                <p>Hindari mobil-mobil lain dan raih skor tertinggi!</p>
+                <button id="startButton">Mulai Balapan</button>
+            </div>
+
+            <div id="crashContainer"></div>
+        </div>
+    </div>
+    
+    <audio id="crashSound" src="https://www.soundjay.com/transport/car-crash-1.mp3" preload="auto"></audio>
+    <audio id="gameOverSound" src="https://www.soundjay.com/misc/fail-buzzer-01.mp3" preload="auto"></audio>
+
+    <script>
+        // --- JavaScript untuk Logika Permainan ---
+
+        const gameArea = document.getElementById('gameArea');
+        const playerCar = document.getElementById('playerCar');
+        const scoreBoard = document.getElementById('scoreBoard');
+        const startScreen = document.getElementById('startScreen');
+        const startButton = document.getElementById('startButton');
+        const crashContainer = document.getElementById('crashContainer');
+        
+        // Elemen Suara
+        const crashSound = document.getElementById('crashSound');
+        const gameOverSound = document.getElementById('gameOverSound');
+
+        let gameStatus = 'stop';
+        let score = 0;
+        let playerX = gameArea.offsetWidth / 2 - playerCar.offsetWidth / 2;
+        const playerSpeed = 7; 
+        let roadSpeed = 5; 
+        const gameWidth = gameArea.offsetWidth;
+        const gameHeight = gameArea.offsetHeight;
+        let keys = {};
+        let opponentTimer; // Untuk mengontrol pembuatan mobil lawan
+        let roadLineTimer; // Untuk mengontrol pergerakan garis jalan
+
+        // Penanganan Input Keyboard (Kiri/Kanan atau A/D)
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            // Agar tidak ada scroll saat tombol panah ditekan
+            if (['ArrowLeft', 'ArrowRight', 'a', 'd'].includes(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        startButton.addEventListener('click', startGame);
+
+        function startGame() {
+            // Bersihkan sisa-sisa game sebelumnya
+            clearTimeout(opponentTimer); 
+            
+            startScreen.classList.add('hidden');
+            score = 0;
+            roadSpeed = 5; // Reset kecepatan
+            gameStatus = 'play';
+            playerX = gameArea.offsetWidth / 2 - playerCar.offsetWidth / 2;
+            playerCar.style.left = playerX + 'px';
+            playerCar.style.backgroundColor = '#e74c3c'; // Kembalikan warna
+            playerCar.style.display = 'block';
+
+            // Hapus semua mobil lawan dan efek tabrakan lama
+            document.querySelectorAll('.opponentCar').forEach(car => car.remove());
+            crashContainer.innerHTML = '';
+            
+            // Mulai loop utama game
+            window.requestAnimationFrame(gameLoop);
+            
+            // Mulai membuat mobil lawan dan garis jalan
+            createOpponentCar(); 
+            startRoadAnimation();
+        }
+        
+        // Fungsi untuk membuat mobil lawan
+        function createOpponentCar() {
+            if (gameStatus !== 'play') return;
+
+            const car = document.createElement('div');
+            car.classList.add('opponentCar');
+            
+            // Posisi awal acak
+            const minX = 0;
+            const maxX = gameWidth - 60; // 60px adalah lebar mobil
+            const randomX = Math.floor(Math.random() * (maxX - minX + 1)) + minX;
+            car.style.left = randomX + 'px';
+            car.style.top = -90 + 'px'; // Mulai dari atas
+            
+            // Variasi kecepatan & warna
+            car.speed = roadSpeed + Math.random() * 1.5; 
+            const colors = ['#3498db', '#9b59b6', '#1abc9c', '#f39c12'];
+            car.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            
+            gameArea.appendChild(car);
+
+            // Jarak waktu pembuatan mobil berikutnya akan berkurang seiring skor bertambah
+            const nextCarDelay = Math.max(800, 2000 - score * 5); 
+            opponentTimer = setTimeout(createOpponentCar, nextCarDelay);
+        }
+        
+        // Fungsi untuk membuat dan menggerakkan garis jalan
+        function startRoadAnimation() {
+             document.querySelectorAll('.road-line').forEach(line => line.remove());
+            
+            for (let i = 0; i < 15; i++) {
+                const line = document.createElement('div');
+                line.classList.add('road-line');
+                if (i % 2 === 0) line.classList.add('yellow'); // Garis selang-seling kuning/putih
+                line.style.top = i * 40 - 60 + 'px';
+                line.offset = i * 40 - 60;
+                gameArea.appendChild(line);
+            }
+        }
+        
+        function updateRoadLines() {
+            const lines = document.querySelectorAll('.road-line');
+            lines.forEach(line => {
+                let newOffset = line.offset + roadSpeed;
+                
+                if (newOffset > gameHeight) {
+                    newOffset = -60; // Kembali ke atas
+                }
+                
+                line.offset = newOffset;
+                line.style.top = newOffset + 'px';
+            });
+        }
+
+        // Fungsi Utama Game Loop
+        function gameLoop(timestamp) {
+            if (gameStatus === 'play') {
+                updatePlayerPosition();
+                moveOpponents();
+                checkCollision();
+                updateRoadLines();
+                
+                // Tambahkan skor & tingkatkan kecepatan
+                score += 0.1;
+                roadSpeed = 5 + Math.floor(score / 50) * 0.5; // Kecepatan bertambah setiap 50 skor
+                document.getElementById('scoreBoard').innerText = `Skor: ${Math.floor(score)}`;
+                
+                window.requestAnimationFrame(gameLoop);
+            } else if (gameStatus === 'over') {
+                endGame();
+            }
+        }
+
+        // Memperbarui posisi mobil pemain
+        function updatePlayerPosition() {
+            if (keys['ArrowLeft'] || keys['a']) {
+                playerX = Math.max(0, playerX - playerSpeed);
+            }
+            if (keys['ArrowRight'] || keys['d']) {
+                playerX = Math.min(gameWidth - playerCar.offsetWidth, playerX + playerSpeed);
+            }
+            playerCar.style.left = playerX + 'px';
+        }
+
+        // Menggerakkan mobil lawan
+        function moveOpponents() {
+            document.querySelectorAll('.opponentCar').forEach(car => {
+                let newTop = car.offsetTop + car.speed;
+                car.style.top = newTop + 'px';
+
+                // Hapus mobil lawan yang sudah keluar dari layar
+                if (newTop > gameHeight) {
+                    car.remove();
+                }
+            });
+        }
+        
+        // Cek tabrakan
+        function checkCollision() {
+            const pRect = playerCar.getBoundingClientRect();
+            
+            document.querySelectorAll('.opponentCar').forEach(oCar => {
+                const oRect = oCar.getBoundingClientRect();
+                
+                // Tabrakan terjadi
+                if (
+                    pRect.left < oRect.right &&
+                    pRect.right > oRect.left &&
+                    pRect.top < oRect.bottom &&
+                    pRect.bottom > oRect.top
+                ) {
+                    gameStatus = 'over';
+                    triggerCrashEffect(pRect.left + pRect.width / 2, pRect.top + pRect.height / 2);
+                    playerCar.style.display = 'none'; // Sembunyikan mobil
+                }
+            });
+        }
+
+        // Tampilkan Efek Tabrakan
+        function triggerCrashEffect(x, y) {
+            // Mainkan suara tabrakan
+            crashSound.currentTime = 0; // Mulai dari awal jika sudah dimainkan
+            crashSound.play().catch(e => console.log("Gagal memutar suara tabrakan:", e));
+            
+            // Tambahkan elemen ledakan visual
+            const explosion = document.createElement('div');
+            explosion.classList.add('crash-effect');
+            
+            // Atur posisi di tengah titik tabrakan (relatif terhadap gameArea)
+            const gameAreaRect = gameArea.getBoundingClientRect();
+            explosion.style.left = (x - gameAreaRect.left - 75) + 'px'; // -75 = setengah lebar/tinggi ledakan
+            explosion.style.top = (y - gameAreaRect.top - 75) + 'px'; 
+            
+            crashContainer.appendChild(explosion);
+
+            // Hapus efek ledakan setelah selesai animasi
+            setTimeout(() => {
+                explosion.remove();
+            }, 600);
+        }
+
+        // Akhir Permainan
+        function endGame() {
+            clearTimeout(opponentTimer); // Hentikan pembuatan mobil baru
+            
+            // Mainkan suara Game Over
+            gameOverSound.currentTime = 0;
+            gameOverSound.play().catch(e => console.log("Gagal memutar suara game over:", e));
+
+            const finalScore = Math.floor(score);
+            startScreen.innerHTML = `
+                <h1>GAME OVER! 💥</h1>
+                <p style="font-size: 1.5em; color: #f1c40f;">Skor Akhir Anda: **${finalScore}**</p>
+                <button id="restartButton">Balap Lagi!</button>
+            `;
+            startScreen.classList.remove('hidden');
+            document.getElementById('restartButton').addEventListener('click', startGame);
+        }
+
+        // Tampilkan start screen saat dimuat pertama kali
+        startScreen.classList.remove('hidden');
+
+    </script>
+</body>
+</html>
